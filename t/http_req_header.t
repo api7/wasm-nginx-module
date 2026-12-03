@@ -621,3 +621,54 @@ location /t {
 GET
 POST
 PURGE
+
+
+
+=== TEST 30: get http request authority, HTTP/1.0 without Host
+--- config
+location /t {
+    content_by_lua_block {
+        local wasm = require("resty.proxy-wasm")
+        local plugin = assert(wasm.load("plugin", "t/testdata/http_header/main.go.wasm"))
+        local ctx = assert(wasm.on_configure(plugin, 'req_hdr_get_authority'))
+        assert(wasm.on_http_request_headers(ctx))
+        ngx.say("ok")
+    }
+}
+--- raw_request eval
+"GET /t HTTP/1.0\r\n\r\n"
+--- response_body
+ok
+--- error_log eval
+qr/get request authority: ,/
+--- no_error_log
+[error]
+[alert]
+
+
+
+=== TEST 31: get all header, HTTP/1.0 without Host
+--- config
+location /t {
+    content_by_lua_block {
+        local wasm = require("resty.proxy-wasm")
+        local plugin = assert(wasm.load("plugin", "t/testdata/http_header/main.go.wasm"))
+        local ctx = assert(wasm.on_configure(plugin, 'req_hdr_get_all'))
+        assert(wasm.on_http_request_headers(ctx))
+        ngx.say("ok")
+    }
+}
+--- raw_request eval
+"GET /t HTTP/1.0\r\n\r\n"
+--- response_body
+ok
+--- grep_error_log eval
+qr/get request header: [^,]+/
+--- grep_error_log_out
+get request header: :scheme http
+get request header: :path /t
+get request header: :method GET
+get request header: :authority 
+--- no_error_log
+[error]
+[alert]
