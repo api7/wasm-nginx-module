@@ -14,7 +14,7 @@ jobs:
         vm:
           - wasmedge
           - wasmtime
-    runs-on: "ubuntu-20.04"
+    runs-on: "ubuntu-22.04"
     env:
       OPENRESTY_PREFIX: "/usr/local/openresty"
 
@@ -38,15 +38,15 @@ jobs:
       - name: Install rust
         uses: actions-rs/toolchain@v1
         with:
-          toolchain: stable
+          toolchain: 1.83.0
           target: wasm32-wasi
           default: true
           override: true
 
       - name: Get dependencies
         run: |
-          sudo apt install -y cpanminus build-essential libncurses5-dev libreadline-dev libssl-dev perl luarocks libubsan0
-          sudo luarocks install lua-resty-http > build.log 2>&1 || (cat build.log && exit 1)
+          sudo apt install -y cpanminus build-essential libncurses5-dev libreadline-dev libssl-dev perl luarocks libubsan1
+          sudo luarocks install lua-resty-http 0.17.2 > build.log 2>&1 || (cat build.log && exit 1)
 
           wget https://github.com/tinygo-org/tinygo/releases/download/v0.22.0/tinygo_0.22.0_amd64.deb
           sudo dpkg -i tinygo_0.22.0_amd64.deb
@@ -66,7 +66,7 @@ jobs:
           wget https://raw.githubusercontent.com/api7/apisix-build-tools/master/build-apisix-base.sh
           chmod +x build-apisix-base.sh
           OR_PREFIX=$OPENRESTY_PREFIX CC="clang -fsanitize=address -fcolor-diagnostics -Qunused-arguments" \
-              cc_opt="-Werror -fsanitize=undefined" \
+              cc_opt="-Werror -Wno-unused-but-set-variable -fsanitize=undefined" \
               ld_opt="-lubsan -Wl,-rpath,$OPENRESTY_PREFIX/wasmedge/lib" \
               ./build-apisix-base.sh latest
 

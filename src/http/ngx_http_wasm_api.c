@@ -113,6 +113,7 @@ static char *str_buf[STR_BUF_SIZE] = {0};
 
 static ngx_str_t scheme_https = ngx_string("https");
 static ngx_str_t scheme_http = ngx_string("http");
+static ngx_str_t empty_str = ngx_string("");
 static unsigned char status_data_buf[NGX_INT_T_LEN];
 static ngx_str_t status_str = { 0, status_data_buf };
 
@@ -831,10 +832,14 @@ ngx_http_wasm_get_path(ngx_http_request_t *r)
 }
 
 // https://datatracker.ietf.org/doc/html/rfc3986#section-3.2
-// TODO: need bugfix
 static ngx_str_t *
 ngx_http_wasm_get_authority(ngx_http_request_t *r)
 {
+    /* HTTP/1.0 requests may come without Host */
+    if (r->headers_in.host == NULL) {
+        return &empty_str;
+    }
+
     return &r->headers_in.host->value;
 }
 
